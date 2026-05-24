@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { getMessages } from '../api/conversations'
 import { useAuthStore } from '../store/authStore'
 import { useConversationStore } from '../store/conversationStore'
+import { BASE_URL } from '../api/client'
 import type { Message, User } from '../api/types'
+
+const WS_BASE = BASE_URL.replace(/^http/, 'ws')
 import MessageInput from './MessageInput'
 import UserProfileCard from './UserProfileCard'
 
@@ -50,7 +53,7 @@ export default function ChatWindow({ conversationId }: Props) {
       setTimeout(() => bottomRef.current?.scrollIntoView(), 0)
     })
 
-    const ws = new WebSocket(`ws://localhost:8000/ws/${conversationId}?token=${token}`)
+    const ws = new WebSocket(`${WS_BASE}/ws/${conversationId}?token=${token}`)
 
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: 'read' }))

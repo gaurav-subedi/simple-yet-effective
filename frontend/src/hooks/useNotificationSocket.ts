@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { useAuthStore } from '../store/authStore'
 import { useConversationStore } from '../store/conversationStore'
+import { BASE_URL } from '../api/client'
+
+const WS_BASE = BASE_URL.replace(/^http/, 'ws')
 
 export function useNotificationSocket() {
   const user = useAuthStore((s) => s.user)
@@ -9,7 +12,7 @@ export function useNotificationSocket() {
   useEffect(() => {
     if (!user || !token) return
 
-    const ws = new WebSocket(`ws://localhost:8000/ws/notifications?token=${token}`)
+    const ws = new WebSocket(`${WS_BASE}/ws/notifications?token=${token}`)
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data)
