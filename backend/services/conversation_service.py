@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from uuid import UUID
+from datetime import datetime, timezone
 
 from models.conversation import Conversation
 from models.participant import ConversationParticipant
@@ -47,6 +48,23 @@ def create_message(db: Session, conversation_id: UUID, sender: User, content: st
     db.commit()
     db.refresh(message)
     return message
+
+
+def mark_read(db: Session, conversation_id: UUID, user: User) -> datetime | None:
+    participant = (
+        db.query(ConversationParticipant)
+        .filter(
+            ConversationParticipant.conversation_id == conversation_id,
+            ConversationParticipant.user_id == user.id,
+        )
+        .first()
+    )
+    if participant:
+        participant.last_read_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(participant)
+        return participant.last_read_at
+    return None
 
 
 def get_messages(

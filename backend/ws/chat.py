@@ -1,10 +1,12 @@
+import json
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
 from uuid import UUID
 
 from core.database import SessionLocal
 from core.security import decode_access_token
 from models.user import User
-from services.conversation_service import get_conversation, create_message
+from models.participant import ConversationParticipant
+from services.conversation_service import get_conversation, create_message, mark_read
 from ws.connection_manager import manager
 from schemas.message import MessageOut
 
@@ -17,7 +19,6 @@ async def websocket_endpoint(
     conversation_id: UUID,
     token: str = Query(...),
 ):
-    # Step 1: verify the token before accepting the connection
     payload = decode_access_token(token)
     if not payload:
         await websocket.close(code=1008)
@@ -29,31 +30,75 @@ async def websocket_endpoint(
         if not user:
             await websocket.close(code=1008)
             return
-
-        # Step 2: confirm the user is a participant in this conversation
         if not get_conversation(db, conversation_id, user):
             await websocket.close(code=1008)
             return
     finally:
         db.close()
 
-    # Step 3: auth passed — accept and register the connection
     await manager.connect(websocket, str(conversation_id))
 
     try:
-        # Step 4: listen for messages in a loop
         while True:
-            content = await websocket.receive_text()
+            raw = await websocket.receive_text()
 
-            db = SessionLocal()
             try:
-                message = create_message(db, conversation_id, user, content)
-                if message:
-                    out = MessageOut.model_validate(message)
-                    await manager.broadcast(out.model_dump(mode="json"), str(conversation_id))
-            finally:
-                db.close()
+                data = json.loads(raw)
+            except (json.JSONDecodeError, ValueError):
+                data = {"type": "message", "content": raw}
+
+            msg_type = data.get("type", "message")
+
+            if msg_type == "message":
+                content = data.get("content", "").strip()
+                if not content:
+                    continue
+                db = SessionLocal()
+                try:
+                    message = create_message(db, conversation_id, user, content)
+                    if message:
+                        out = MessageOut.model_validate(message)
+                        out_dict = out.model_dump(mode="json")
+                        out_dict["type"] = "message"
+                        await manager.broadcast(out_dict, str(conversation_id))
+
+                        # notify all participants via global notification WS
+                        participants = (
+                            db.query(ConversationParticipant)
+                            .filter(ConversationParticipant.conversation_id == conversation_id)
+                            .all()
+                        )
+                        user_ids = [str(p.user_id) for p in participants]
+                        await manager.notify_users(
+                            user_ids,
+                            {"type": "new_message", "conversation_id": str(conversation_id)},
+                        )
+                finally:
+                    db.close()
+
+            elif msg_type == "typing":
+                await manager.broadcast_except(
+                    {"type": "typing", "user_id": str(user.id), "username": user.username},
+                    str(conversation_id),
+                    websocket,
+                )
+
+            elif msg_type == "read":
+                db = SessionLocal()
+                try:
+                    last_read_at = mark_read(db, conversation_id, user)
+                    if last_read_at:
+                        await manager.broadcast_except(
+                            {
+                                "type": "read",
+                                "user_id": str(user.id),
+                                "last_read_at": last_read_at.isoformat(),
+                            },
+                            str(conversation_id),
+                            websocket,
+                        )
+                finally:
+                    db.close()
 
     except WebSocketDisconnect:
-        # Step 5: client disconnected — remove from the manager
         manager.disconnect(websocket, str(conversation_id))

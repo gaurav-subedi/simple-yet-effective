@@ -4,6 +4,7 @@ from datetime import datetime
 
 
 class UserOut(BaseModel):
+    id: UUID
     email: EmailStr
     username: str
     is_active: bool

@@ -10,6 +10,7 @@ class ParticipantOut(BaseModel):
     user_id: UUID
     user: UserOut
     joined_at: datetime
+    last_read_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
