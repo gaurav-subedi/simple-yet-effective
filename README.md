@@ -42,23 +42,10 @@ A full-stack real-time chat application with WebSocket-based messaging, typing i
 
 ### Infrastructure
 
-- **Fly.io** — backend hosting (always-on, WebSocket support)
+- **Render** — backend hosting (WebSocket support)
 - **Vercel** — frontend hosting (auto-deploys on push to main)
 - **Supabase** — managed PostgreSQL
 - **Docker Compose** — local development
-
----
-
-## Architecture
-
-```
-Browser
-  ├── Vercel (React + Vite static build)
-  └── Fly.io (FastAPI)
-        ├── /ws/{conversation_id}   — per-conversation WebSocket
-        ├── /ws/notifications       — global presence + unread events
-        └── Supabase (PostgreSQL)
-```
 
 ---
 
@@ -105,56 +92,3 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 ```
 
 ---
-
-## API Endpoints
-
-### Auth
-
-```
-POST /auth/register
-POST /auth/login
-POST /auth/refresh
-GET  /auth/me
-```
-
-### Conversations
-
-```
-GET  /conversations
-POST /conversations
-GET  /conversations/{id}
-GET  /conversations/{id}/messages
-POST /conversations/{id}/messages
-```
-
-### Users
-
-```
-GET /users?username=<query>
-```
-
-### WebSocket
-
-```
-WS /ws/{conversation_id}?token=<jwt>
-WS /ws/notifications?token=<jwt>
-```
-
----
-
-## Deployment
-
-| Service  | Purpose                        |
-| -------- | ------------------------------ |
-| Fly.io   | Backend (FastAPI + WebSockets) |
-| Vercel   | Frontend (React static build)  |
-| Supabase | PostgreSQL database            |
-
-**Deploy backend:**
-
-```bash
-cd backend
-fly deploy
-```
-
-**Deploy frontend:** push to `main` — Vercel auto-deploys.
