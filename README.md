@@ -1,6 +1,6 @@
 # Realtime Chat
 
-A full-stack real-time chat application with WebSocket-based messaging, typing indicators, read receipts, and online presence — built with FastAPI and React, deployed on Fly.io and Vercel.
+A full-stack real-time chat application with WebSocket-based messaging, typing indicators, read receipts, and online presence — built with FastAPI and React, deployed on Render and Vercel.
 
 **Live:** https://realtime-chat-five-eta.vercel.app
 
