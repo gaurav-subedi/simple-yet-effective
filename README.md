@@ -1,4 +1,4 @@
-# Realtime Chat
+# CHATTER
 
 A full-stack real-time chat application with WebSocket-based messaging, typing indicators, read receipts, and online presence — built with FastAPI and React, deployed on Render and Vercel.
 
